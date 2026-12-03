@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Shardion Threshold Wallet & AI Guard",
+  "version": "0.1.0",
+  "description": "Zero-trust 2-of-3 PATS threshold Web3 wallet (EIP-6963), 2FA TOTP vault, and emergency freeze control by ARLEON.",
+  "permissions": ["storage", "activeTab", "notifications"],
+  "host_permissions": [
+    "https://shardion.com/*",
+    "https://api.shardion.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Shardion by ARLEON",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["inpage.js"],
+      "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"]
+    }
+  ]
+}

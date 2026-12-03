@@ -1,0 +1,59 @@
+# Reusable Private GitLab CI / GitLab.com Cryptographic Quorum Gate Template
+# Include this in any private GitLab repository (.gitlab-ci.yml):
+#   include:
+#     - local: 'infra/ci/gitlab-ci-shardion.yml'
+# Required masked GitLab CI/CD Variables:
+#   SHARDION_API_URL   -> https://api.shardion.net (SaaS) OR http://shardion-private-console:4173 (Private Self-Hosted)
+#   SHARDION_API_TOKEN -> Masked admin/CI bearer token
+
+.shardion_quorum_gate:
+  image: node:22-alpine
+  variables:
+    SHARDION_API_URL: "https://api.shardion.net"
+    SHARDION_TIMEOUT_SEC: "600"
+  script:
+    - |
+      node -e '
+        const crypto = require("node:crypto");
+        const fs = require("node:fs");
+        const api = process.env.SHARDION_API_URL.replace(/\/+$/, "");
+        const token = process.env.SHARDION_API_TOKEN;
+        if (!token) { console.error("Missing masked SHARDION_API_TOKEN"); process.exit(1); }
+        const summary = `GitLab CI ${process.env.CI_PROJECT_PATH || "repo"} deploy (${process.env.CI_COMMIT_SHORT_SHA || "local"}) by ${process.env.GITLAB_USER_EMAIL || "pipeline"}`;
+        const parametersHash = crypto.createHash("sha256").update(`${process.env.CI_PROJECT_ID}|${process.env.CI_COMMIT_SHA}|${process.env.CI_JOB_NAME}`).digest("hex");
+        (async () => {
+          const res = await fetch(`${api}/api/approvals/request`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "authorization": `Bearer ${token}` },
+            body: JSON.stringify({ summary, actionType: "agent_tool_exec", toolName: "gitlab_ci_release", parametersHash })
+          });
+          const created = await res.json();
+          if (!res.ok) { console.error("Shardion gate creation failed:", created); process.exit(1); }
+          console.log(`[Shardion] Approval ID: ${created.approvalId}`);
+          console.log(`[Shardion] Sign with FaceID/Passkey: https://shardion.com/approve/${created.approvalId}`);
+          const deadline = Date.now() + Number(process.env.SHARDION_TIMEOUT_SEC || 600) * 1000;
+          while (Date.now() < deadline) {
+            const p = await fetch(`${api}/api/approvals/${encodeURIComponent(created.approvalId)}`, {
+              headers: { "authorization": `Bearer ${token}` }
+            });
+            const rec = await p.json();
+            if (rec.status === "approved") {
+              fs.writeFileSync("shardion-gitlab-quorum-proof.json", JSON.stringify(rec, null, 2));
+              console.log("[Shardion] 2-of-3 Quorum APPROVED — proceeding with GitLab deployment.");
+              process.exit(0);
+            }
+            if (rec.status === "rejected") {
+              console.error("[Shardion] Deployment REJECTED:", rec.rejectionReason || "denied");
+              process.exit(1);
+            }
+            await new Promise((r) => setTimeout(r, 3000));
+          }
+          console.error("[Shardion] Timed out waiting for quorum (fail-closed).");
+          process.exit(1);
+        })();
+      '
+  artifacts:
+    when: on_success
+    paths:
+      - shardion-gitlab-quorum-proof.json
+    expire_in: 365 days

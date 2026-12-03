@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Shardion by ARLEON</title>
+  <style>
+    body { width: 340px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b102d; color: #f7f6f2; padding: 14px; }
+    h1 { font-size: 16px; margin: 0 0 4px; letter-spacing: 1px; }
+    .sub { font-size: 11px; color: #9db0d8; margin-bottom: 12px; }
+    .card { background: #111a3f; border: 1px solid #293867; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    label { display: block; font-size: 11px; color: #9db0d8; margin-bottom: 4px; }
+    input { width: 100%; box-sizing: border-box; background: #070a1c; color: #fff; border: 1px solid #293867; border-radius: 8px; padding: 8px; font-size: 12px; margin-bottom: 8px; }
+    button { width: 100%; padding: 9px; border: none; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; margin-top: 4px; }
+    .primary { background: #b40718; color: #fff; }
+    .secondary { background: #1a2858; color: #f7f6f2; border: 1px solid #293867; }
+    .out { font-size: 11px; color: #67e8f9; word-break: break-all; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>SHARDION <span style="color:#da2035">GUARD</span></h1>
+  <div class="sub">by ARLEON · EIP-6963 Threshold Wallet &amp; 2FA Vault</div>
+
+  <div class="card">
+    <label>Shardion API Base</label>
+    <input id="apiBase" value="https://api.shardion.net" />
+    <label>Bearer Token / Cognito JWT</label>
+    <input id="token" type="password" placeholder="Paste token from shardion.com" />
+    <button class="secondary" id="saveBtn">Save Connection</button>
+    <button class="primary" id="freezeBtn">❄️ Emergency Freeze Org</button>
+    <div class="out" id="statusOut">Ready. Zero secret shares leave this browser.</div>
+  </div>
+
+  <div class="card">
+    <button class="secondary" id="pendingBtn">Check Pending Approvals &amp; TOTP</button>
+    <div class="out" id="pendingOut"></div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

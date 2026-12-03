@@ -1,0 +1,23 @@
+{
+  "name": "shardion-open-core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Shardion by ARLEON — Open-Source 2-of-3 PATS Threshold Cryptography, Policy Enclave, MCP Guardrails, CLI & Chrome/Brave MV3 Extension",
+  "homepage": "https://shardion.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ARLEONTR/shardion.git"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

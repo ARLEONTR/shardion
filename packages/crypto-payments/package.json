@@ -1,0 +1,26 @@
+{
+  "name": "@cofferguard/crypto-payments",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "react-native": "./dist/treasury.js",
+  "browser": "./dist/treasury.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "react-native": "./dist/treasury.js",
+      "browser": "./dist/treasury.js",
+      "default": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cofferguard/pats-core": "workspace:*",
+    "@noble/hashes": "^1.8.0"
+  }
+}

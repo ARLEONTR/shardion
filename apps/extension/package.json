@@ -1,0 +1,10 @@
+{
+  "name": "@cofferguard/extension",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Shardion by ARLEON — Chrome/Brave/Edge Manifest V3 Threshold Web3 Wallet (EIP-6963) & 2FA Companion",
+  "scripts": {
+    "test": "vitest run"
+  }
+}

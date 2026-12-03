@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 180" width="740" height="180" role="img" aria-label="Shardion by ARLEON — Dark Lockup">
+  <title>Shardion by ARLEON (shardion.com) — Dark</title>
+  <rect width="740" height="180" rx="18" fill="#0b102d" />
+  <rect x="1" y="1" width="738" height="178" rx="17" fill="none" stroke="#ffffff" stroke-opacity="0.12" />
+  <g transform="translate(36, 28) scale(0.484375)">
+    <g fill="none" stroke-linecap="butt">
+      <path d="M 139.2 19.6 A 109 109 0 0 1 227.6 172.3" stroke="#b40718" stroke-width="17" />
+      <path d="M 136.4 47.4 A 81 81 0 0 1 202.0 161.0" stroke="#da2035" stroke-width="14" />
+      <path d="M 216.2 192.1 A 109 109 0 0 1 39.8 192.1" stroke="#b40718" stroke-width="17" />
+      <path d="M 193.5 175.6 A 81 81 0 0 1 62.5 175.6" stroke="#da2035" stroke-width="14" />
+      <path d="M 28.4 172.3 A 109 109 0 0 1 116.8 19.6" stroke="#b40718" stroke-width="17" />
+      <path d="M 54.0 161.0 A 81 81 0 0 1 119.6 47.4" stroke="#da2035" stroke-width="14" />
+    </g>
+    <path d="M 128 66 L 176 83 L 176 128 C 176 161 155 182 128 194 C 101 182 80 161 80 128 L 80 83 Z" fill="#f7f6f2" />
+    <circle cx="128" cy="117" r="11" fill="#111a3f" />
+    <path d="M 123 125 L 133 125 L 137 156 L 119 156 Z" fill="#111a3f" />
+  </g>
+  <text x="190" y="102" fill="#f7f6f2" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" letter-spacing="7">SHARD<tspan fill="#da2035">ION</tspan></text>
+  <line x1="192" y1="118" x2="692" y2="118" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5" />
+  <text x="192" y="143" fill="#9aa7c2" font-family="'Barlow Semi Condensed', Inter, -apple-system, sans-serif" font-size="16" font-weight="700" letter-spacing="4.6">BY ARLEON  •  SHARDION.COM</text>
+</svg>

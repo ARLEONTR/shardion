@@ -1,0 +1,77 @@
+name: 'Shardion 2-of-3 Quorum Deploy Gate'
+description: 'Pauses GitHub Actions production releases until 2-of-3 human engineers sign cryptographically via Shardion Passkey/Telegram/Mobile and outputs an offline-verifiable DLEQ audit proof.'
+inputs:
+  api_url:
+    description: 'Shardion API endpoint (SaaS https://api.shardion.net or private self-hosted URL)'
+    required: false
+    default: 'https://api.shardion.net'
+  api_token:
+    description: 'Shardion Admin/CI Bearer token (stored in GitHub Encrypted Secrets)'
+    required: true
+  summary:
+    description: 'Human-readable WYSIWYS summary shown to approvers'
+    required: true
+  timeout_seconds:
+    description: 'Max seconds to wait for 2-of-3 quorum approval (fails closed on timeout)'
+    required: false
+    default: '600'
+outputs:
+  approval_id:
+    description: 'Shardion Approval ID'
+    value: ${{ steps.gate.outputs.approval_id }}
+  proof_path:
+    description: 'Path to saved JSON proof bundle'
+    value: ${{ steps.gate.outputs.proof_path }}
+runs:
+  using: 'composite'
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        SHARDION_API_URL: ${{ inputs.api_url }}
+        SHARDION_API_TOKEN: ${{ inputs.api_token }}
+        SHARDION_SUMMARY: ${{ inputs.summary }}
+        SHARDION_TIMEOUT: ${{ inputs.timeout_seconds }}
+      run: |
+        node -e '
+          const crypto = require("node:crypto");
+          const fs = require("node:fs");
+          const api = process.env.SHARDION_API_URL.replace(/\/+$/, "");
+          const token = process.env.SHARDION_API_TOKEN;
+          const summary = process.env.SHARDION_SUMMARY;
+          const timeoutSec = Number(process.env.SHARDION_TIMEOUT || 600);
+          (async () => {
+            const parametersHash = crypto.createHash("sha256").update(summary + "|" + (process.env.GITHUB_SHA || "")).digest("hex");
+            const createRes = await fetch(api + "/api/approvals/request", {
+              method: "POST",
+              headers: { "content-type": "application/json", "authorization": "Bearer " + token },
+              body: JSON.stringify({ summary, actionType: "agent_tool_exec", toolName: "github_actions_release", parametersHash })
+            });
+            const created = await createRes.json();
+            if (!createRes.ok) { console.error("Shardion request failed:", created); process.exit(1); }
+            console.log("Shardion Quorum Approval requested:", created.approvalId);
+            console.log("Approve via Passkey Portal: https://shardion.com/approve/" + created.approvalId);
+            const deadline = Date.now() + timeoutSec * 1000;
+            while (Date.now() < deadline) {
+              const r = await fetch(api + "/api/approvals/" + encodeURIComponent(created.approvalId), {
+                headers: { "authorization": "Bearer " + token }
+              });
+              const rec = await r.json();
+              if (rec.status === "approved") {
+                fs.writeFileSync("shardion-quorum-proof.json", JSON.stringify(rec, null, 2));
+                if (process.env.GITHUB_OUTPUT) {
+                  fs.appendFileSync(process.env.GITHUB_OUTPUT, "approval_id=" + created.approvalId + "\nproof_path=shardion-quorum-proof.json\n");
+                }
+                console.log("APPROVED by Shardion Quorum!");
+                process.exit(0);
+              }
+              if (rec.status === "rejected") {
+                console.error("REJECTED by human custodian:", rec.rejectionReason || "denied");
+                process.exit(1);
+              }
+              await new Promise(r => setTimeout(r, 3000));
+            }
+            console.error("Timed out waiting for Shardion Quorum (fail-closed).");
+            process.exit(1);
+          })();
+        '

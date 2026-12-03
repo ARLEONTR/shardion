@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Shardion by ARLEON Emblem">
+  <title>Shardion by ARLEON (shardion.com) — Threshold Custody Crest</title>
+  <!-- 3 Interlocking Concentric Crimson Shard Sectors (120° radial symmetry, ARLEON #990000 / #b40718) -->
+  <g fill="none" stroke-linecap="butt">
+    <path d="M 139.2 19.6 A 109 109 0 0 1 227.6 172.3" stroke="#990000" stroke-width="17" />
+    <path d="M 136.4 47.4 A 81 81 0 0 1 202.0 161.0" stroke="#b40718" stroke-width="14" />
+    <path d="M 216.2 192.1 A 109 109 0 0 1 39.8 192.1" stroke="#990000" stroke-width="17" />
+    <path d="M 193.5 175.6 A 81 81 0 0 1 62.5 175.6" stroke="#b40718" stroke-width="14" />
+    <path d="M 28.4 172.3 A 109 109 0 0 1 116.8 19.6" stroke="#990000" stroke-width="17" />
+    <path d="M 54.0 161.0 A 81 81 0 0 1 119.6 47.4" stroke="#b40718" stroke-width="14" />
+  </g>
+  <!-- Central ARLEON Midnight Navy Shield (#111a3f) -->
+  <path
+    d="M 128 66 L 176 83 L 176 128 C 176 161 155 182 128 194 C 101 182 80 161 80 128 L 80 83 Z"
+    fill="#111a3f"
+    stroke="#f7f6f2"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+  <!-- Sculpted Architectural Keyhole in Warm Paper White -->
+  <circle cx="128" cy="117" r="11" fill="#f7f6f2" />
+  <path d="M 123 125 L 133 125 L 137 156 L 119 156 Z" fill="#f7f6f2" />
+</svg>
