@@ -380,6 +380,41 @@ export function verifyBytesMlDsa65(
   }
 }
 
+/**
+ * Verifies an anti-MITM `X-Shardion-PQC-Signature` response header signed by Shardion's
+ * permanent AWS KMS ML_DSA_65 hardware key (defeats forged RSA/ECDSA TLS certificates on Q-Day).
+ */
+export function buildPqcResponseSigningPayload(params: {
+  timestampSec: number;
+  method: string;
+  pathname: string;
+  body: string;
+}): Uint8Array {
+  const bodyHash = sha384Hex(params.body);
+  return utf8ToBytes(
+    `shardion-pqc-http-resp-v1|${params.timestampSec}|${params.method.toUpperCase()}|${params.pathname}|${bodyHash}`
+  );
+}
+
+export function verifyShardionPqcResponseSignature(params: {
+  timestampSec: number;
+  method: string;
+  pathname: string;
+  body: string;
+  signatureHex: string;
+  pinnedMlDsa65PublicKeyHex: string;
+  maxSkewSec?: number;
+  nowSec?: number;
+}): boolean {
+  const nowSec = params.nowSec ?? Math.floor(Date.now() / 1000);
+  const maxSkew = params.maxSkewSec ?? 300;
+  if (!Number.isFinite(params.timestampSec) || Math.abs(nowSec - params.timestampSec) > maxSkew) {
+    return false;
+  }
+  const payload = buildPqcResponseSigningPayload(params);
+  return verifyBytesMlDsa65(payload, params.signatureHex, params.pinnedMlDsa65PublicKeyHex);
+}
+
 export function createPqCofferDescriptor(params: {
   cofferId: string;
   threshold: number;
@@ -536,6 +571,18 @@ export function generateSlhDsa128fKeyPair(): SlhDsa128fKeyPair {
     publicKeyHex: bytesToHex(publicKey),
     secretKeyHex: bytesToHex(secretKey),
   };
+}
+
+export function signBytesSlhDsa128f(message: Uint8Array | string, secretKeyHex: string): string {
+  const bytes = typeof message === 'string' ? utf8ToBytes(message) : message;
+  return bytesToHex(slh_dsa_sha2_128f.sign(bytes, hexToBytes(secretKeyHex)));
+}
+
+export function computeComplianceReportSha384Bytes(report: ComplianceAuditReport): Uint8Array {
+  const { pqcSeal: _ignored, ...coreReport } = report as ComplianceAuditReport & {
+    pqcSeal?: PqcComplianceSeal;
+  };
+  return sha384(utf8ToBytes(canonicalJson(coreReport)));
 }
 
 export interface PqcComplianceSeal {
