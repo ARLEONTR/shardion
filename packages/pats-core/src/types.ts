@@ -15,6 +15,8 @@ export interface CeremonyConfig {
   curve?: CurveName;
   /** Optional KDF iteration count (defaults to 100_000 in prod; can be lowered in unit tests) */
   kdfIterations?: number;
+  /** Enable NIST FIPS 203 ML-KEM-1024 hybrid pairwise key exchange in Rounds 1-2 (defeats HNDL) */
+  pqHybrid?: boolean;
 }
 
 export interface SchnorrProof {

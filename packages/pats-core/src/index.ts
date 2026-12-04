@@ -8,3 +8,4 @@ export * from './refresh.js';
 export * from './mfa.js';
 export * from './audit.js';
 export * from './nfc-card.js';
+export * from './pqc.js';

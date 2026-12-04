@@ -6,6 +6,7 @@ import type {
   SealedShare,
   ThresholdAuthorizationProof,
 } from './types.js';
+import { verifyPqcComplianceSeal, type PqcComplianceSeal } from './pqc.js';
 
 export interface AuditedActionRecord {
   intent: ActionIntent;
@@ -25,6 +26,8 @@ export interface ComplianceAuditReport {
   controlsMapped: string[];
   actions: AuditedActionRecord[];
   reportHash: string;
+  /** Optional NIST FIPS 204 (ML-DSA-65) + FIPS 205 (SLH-DSA) post-quantum compliance seal */
+  pqcSeal?: PqcComplianceSeal;
 }
 
 export function buildComplianceAuditReport(params: {
@@ -88,10 +91,16 @@ export function verifyComplianceAuditReport(
     errors.push('Report groupPublicKeyHex does not match pinned expectedGroupPublicKeyHex');
   }
 
-  const { reportHash, ...body } = report;
+  const { reportHash, pqcSeal, ...body } = report;
   const expectedHash = sha256Hex(canonicalJson(body));
   if (expectedHash !== reportHash) {
     errors.push('Report integrity hash mismatch — report was tampered with');
+  }
+  if (pqcSeal) {
+    const pqCheck = verifyPqcComplianceSeal(report, pqcSeal);
+    if (!pqCheck.valid) {
+      errors.push(...pqCheck.errors);
+    }
   }
 
   // Verify publicShares mathematically interpolate to report.groupPublicKeyHex at x = 0

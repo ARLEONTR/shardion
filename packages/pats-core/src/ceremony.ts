@@ -23,6 +23,12 @@ import {
 } from './curves.js';
 import { proveDiscreteLog, verifyDiscreteLog, computeTranscriptHash } from './zkp.js';
 import {
+  deriveHybridPairwiseKey,
+  generateMlKem1024KeyPair,
+  mlKem1024Decapsulate,
+  mlKem1024Encapsulate,
+} from './pqc.js';
+import {
   PATS_PROTOCOL_VERSION,
   PatsError,
   type CeremonyConfig,
@@ -37,12 +43,16 @@ interface Round1Payload {
   g2Hex: string;
   zkp1: SchnorrProof;
   zkp2: SchnorrProof;
+  /** Optional NIST FIPS 203 ML-KEM-1024 ephemeral public key (when pqHybrid: true) */
+  mlKem1024PubKeyHex?: string;
 }
 
 interface Round2Payload {
   /** A_{i -> j} = (x_{i,2} * s_pw) * (G_{i,1} + G_{j,1} + G_{j,2}) */
   aHex: string;
   zkpA: SchnorrProof;
+  /** Optional NIST FIPS 203 ML-KEM-1024 ciphertext encapsulated to peer j (when pqHybrid: true) */
+  mlKemCipherTextHex?: string;
 }
 
 interface Round3Payload {
@@ -78,6 +88,8 @@ export class PatsCeremonySession {
   private round2Messages = new Map<ParticipantId, { env: ProtocolEnvelope; data: Round2Payload }>();
   private round3Messages = new Map<ParticipantId, { env: ProtocolEnvelope; data: Round3Payload }>();
   private pairwiseKeys = new Map<ParticipantId, Uint8Array>();
+  private mlKemSecretKeyHex: string | null = null;
+  private mlKemOutboundSecrets = new Map<ParticipantId, Uint8Array>();
 
   private currentRound: 0 | 1 | 2 | 3 | 4 = 0;
   private transcriptHash: string;
@@ -140,11 +152,18 @@ export class PatsCeremonySession {
 
     const g1 = G.multiply(this.x1);
     const g2 = G.multiply(this.x2);
+    let mlKem1024PubKeyHex: string | undefined;
+    if (this.config.pqHybrid) {
+      const kem = generateMlKem1024KeyPair();
+      this.mlKemSecretKeyHex = kem.secretKeyHex;
+      mlKem1024PubKeyHex = kem.publicKeyHex;
+    }
     const data: Round1Payload = {
       g1Hex: pointToHex(g1),
       g2Hex: pointToHex(g2),
       zkp1: proveDiscreteLog(this.x1, G, this.context(1, this.selfId, 'g1')),
       zkp2: proveDiscreteLog(this.x2, G, this.context(1, this.selfId, 'g2')),
+      ...(mlKem1024PubKeyHex ? { mlKem1024PubKeyHex } : {}),
     };
 
     const env: ProtocolEnvelope = {
@@ -246,9 +265,20 @@ export class PatsCeremonySession {
       }
       const A = base.multiply(x2s);
 
+      let mlKemCipherTextHex: string | undefined;
+      if (this.config.pqHybrid) {
+        if (!peerR1.mlKem1024PubKeyHex) {
+          throw new PatsError('ZKP_VERIFICATION_FAILED', `Peer ${peerId} missing FIPS 203 ML-KEM-1024 public key in pqHybrid mode`);
+        }
+        const enc = mlKem1024Encapsulate(peerR1.mlKem1024PubKeyHex);
+        this.mlKemOutboundSecrets.set(peerId, enc.sharedSecret);
+        mlKemCipherTextHex = enc.cipherTextHex;
+      }
+
       const r2Payload: Round2Payload = {
         aHex: pointToHex(A),
         zkpA: proveDiscreteLog(x2s, base, this.context(2, this.selfId, peerId)),
+        ...(mlKemCipherTextHex ? { mlKemCipherTextHex } : {}),
       };
       outgoing.push({
         version: PATS_PROTOCOL_VERSION,
@@ -304,13 +334,36 @@ export class PatsCeremonySession {
     }
     const sharedPoint = unblinded.multiply(this.x2);
     const pairTag = [this.selfId, peerId].sort().join('|');
-    const sharedKey = hkdf(
-      sha256,
-      sharedPoint.toRawBytes(true),
-      utf8ToBytes(this.config.ceremonyId),
-      utf8ToBytes(`pats-jpake-key-v1|${pairTag}`),
-      32
-    );
+    let sharedKey: Uint8Array;
+    if (this.config.pqHybrid) {
+      if (!data.mlKemCipherTextHex || !this.mlKemSecretKeyHex) {
+        throw new PatsError('ZKP_VERIFICATION_FAILED', `Missing ML-KEM-1024 ciphertext from ${peerId}`);
+      }
+      const inboundSs = mlKem1024Decapsulate(data.mlKemCipherTextHex, this.mlKemSecretKeyHex);
+      const outboundSs = this.mlKemOutboundSecrets.get(peerId);
+      if (!outboundSs) {
+        throw new PatsError('INVALID_ROUND', `Missing outbound ML-KEM-1024 secret for ${peerId}`);
+      }
+      // Deterministic ordering by sorted participant IDs so both peers derive identical hybrid key
+      const orderedKem = this.selfId < peerId ? [outboundSs, inboundSs] : [inboundSs, outboundSs];
+      sharedKey = deriveHybridPairwiseKey({
+        classicalSharedBytes: sharedPoint.toRawBytes(true),
+        mlKemSharedSecrets: orderedKem,
+        ceremonyId: this.config.ceremonyId,
+        pairTag,
+      });
+      zeroize(inboundSs);
+      zeroize(outboundSs);
+      this.mlKemOutboundSecrets.delete(peerId);
+    } else {
+      sharedKey = hkdf(
+        sha256,
+        sharedPoint.toRawBytes(true),
+        utf8ToBytes(this.config.ceremonyId),
+        utf8ToBytes(`pats-jpake-key-v1|${pairTag}`),
+        32
+      );
+    }
 
     this.pairwiseKeys.set(peerId, sharedKey);
     this.round2Messages.set(peerId, { env: envelope, data });
@@ -318,6 +371,7 @@ export class PatsCeremonySession {
     if (this.round2Messages.size < this.sortedParticipants.length - 1) {
       return { outgoing: [], status: 'in_progress' };
     }
+    this.mlKemSecretKeyHex = null;
 
     // All pairwise J-PAKE channels established -> emit Round 3 Feldman commitments + encrypted shares
     // Note: Round 2 messages are pairwise, so global transcriptHash advances only on broadcast rounds (R1 & R3).
