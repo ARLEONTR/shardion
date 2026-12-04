@@ -4,6 +4,7 @@ import {
   encryptLocalShareVault,
   handleDappRpcMessage,
 } from '../background.js';
+import { EXT_MESSAGES, detectExtensionLocale } from '../popup.js';
 
 describe('@cofferguard/extension — MV3 Threshold Wallet & WebCrypto Vault', () => {
   it('encrypts and decrypts browser-local Share #1 using AES-256-GCM + PBKDF2', async () => {
@@ -36,5 +37,12 @@ describe('@cofferguard/extension — MV3 Threshold Wallet & WebCrypto Vault', ()
     );
     expect(res.result.status).toBe('quorum_escalation_created');
     expect(res.result.approveUrl).toBe('https://shardion.com/approve/apr-mv3-1');
+  });
+
+  it('supports EN and TR localization in the extension popup', () => {
+    expect(detectExtensionLocale('tr')).toBe('tr');
+    expect(detectExtensionLocale('en')).toBe('en');
+    expect(EXT_MESSAGES.tr.freezeBtn).toContain('Acil Dondur');
+    expect(EXT_MESSAGES.en.freezeBtn).toContain('Emergency Freeze');
   });
 });

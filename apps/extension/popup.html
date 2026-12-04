@@ -5,7 +5,11 @@
   <title>Shardion by ARLEON</title>
   <style>
     body { width: 340px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b102d; color: #f7f6f2; padding: 14px; }
-    h1 { font-size: 16px; margin: 0 0 4px; letter-spacing: 1px; }
+    .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    h1 { font-size: 16px; margin: 0; letter-spacing: 1px; }
+    .lang-btns { display: flex; gap: 4px; }
+    .lang-btn { width: auto; padding: 3px 7px; font-size: 10px; margin: 0; border-radius: 6px; background: #1a2858; color: #cbd5e1; border: 1px solid #293867; cursor: pointer; font-weight: 700; }
+    .lang-btn.active { background: #b40718; color: #fff; border-color: #da2035; }
     .sub { font-size: 11px; color: #9db0d8; margin-bottom: 12px; }
     .card { background: #111a3f; border: 1px solid #293867; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
     label { display: block; font-size: 11px; color: #9db0d8; margin-bottom: 4px; }
@@ -17,13 +21,19 @@
   </style>
 </head>
 <body>
-  <h1>SHARDION <span style="color:#da2035">GUARD</span></h1>
-  <div class="sub">by ARLEON · EIP-6963 Threshold Wallet &amp; 2FA Vault</div>
+  <div class="head">
+    <h1>SHARDION <span style="color:#da2035">GUARD</span></h1>
+    <div class="lang-btns">
+      <button class="lang-btn" id="langEn">EN</button>
+      <button class="lang-btn" id="langTr">TR</button>
+    </div>
+  </div>
+  <div class="sub" id="subLabel">by ARLEON · EIP-6963 Threshold Wallet &amp; 2FA Vault</div>
 
   <div class="card">
-    <label>Shardion API Base</label>
+    <label id="apiLabel">Shardion API Base</label>
     <input id="apiBase" value="https://api.shardion.net" />
-    <label>Bearer Token / Cognito JWT</label>
+    <label id="tokLabel">Bearer Token / Cognito JWT</label>
     <input id="token" type="password" placeholder="Paste token from shardion.com" />
     <button class="secondary" id="saveBtn">Save Connection</button>
     <button class="primary" id="freezeBtn">❄️ Emergency Freeze Org</button>
